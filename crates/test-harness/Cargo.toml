@@ -1,0 +1,13 @@
+[package]
+name = "healthhub-test-harness"
+version = "0.2.0"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Dual-target fixture parity verifier for HealthHub v0.2.0 connectors."
+
+[dependencies]
+healthhub-connector-core = { path = "../connector-core" }
+healthhub-native-bridge = { path = "../native-bridge" }
+serde.workspace = true
+serde_json.workspace = true

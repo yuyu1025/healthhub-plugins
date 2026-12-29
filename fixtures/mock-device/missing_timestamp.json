@@ -1,0 +1,56 @@
+{
+  "name": "missing_timestamp",
+  "pluginId": "mock-device",
+  "openInput": {
+    "deviceKey": "mock-fixture-device",
+    "cursor": null,
+    "nowEpochMs": 1735166787584,
+    "tzOffsetSec": 28800
+  },
+  "steps": [
+    {
+      "input": {
+        "event": {
+          "type": "readResult",
+          "characteristic": "00002a26-0000-1000-8000-00805f9b34fb",
+          "bytes": [49, 46, 50, 46, 48]
+        },
+        "nowEpochMs": 1735166787590,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": []
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [1, 1, 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 56]
+        },
+        "nowEpochMs": 1735166787600,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [
+          {
+            "externalRecordId": "mock-seq-15",
+            "deviceKey": "mock-fixture-device",
+            "metric": "bloodGlucose",
+            "value": 5.6,
+            "unit": "millimolesPerLiter",
+            "observedAtEpochMs": null,
+            "timeBasis": "hostReceived",
+            "tzOffsetSeconds": 28800,
+            "deviceUserSlot": null,
+            "qualityFlags": ["missingTimestamp"]
+          }
+        ],
+        "actions": [],
+        "warnings": []
+      }
+    }
+  ]
+}

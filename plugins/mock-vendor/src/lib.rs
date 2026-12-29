@@ -1,5 +1,5 @@
 wit_bindgen::generate!({
-    path: "../../wit",
+    path: "../../wit/plugin.wit",
     world: "health-plugin",
 });
 

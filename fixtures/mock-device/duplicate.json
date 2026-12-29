@@ -1,0 +1,71 @@
+{
+  "name": "duplicate",
+  "pluginId": "mock-device",
+  "openInput": {
+    "deviceKey": "mock-fixture-device",
+    "cursor": null,
+    "nowEpochMs": 1735166787584,
+    "tzOffsetSec": 28800
+  },
+  "steps": [
+    {
+      "input": {
+        "event": {
+          "type": "readResult",
+          "characteristic": "00002a26-0000-1000-8000-00805f9b34fb",
+          "bytes": [49, 46, 50, 46, 48]
+        },
+        "nowEpochMs": 1735166787590,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": []
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [1, 3, 0, 0, 0, 9, 0, 0, 1, 148, 0, 0, 0, 0, 0, 62]
+        },
+        "nowEpochMs": 1735166787600,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [
+          {
+            "externalRecordId": "mock-seq-9",
+            "deviceKey": "mock-fixture-device",
+            "metric": "bloodGlucose",
+            "value": 6.2,
+            "unit": "millimolesPerLiter",
+            "observedAtEpochMs": 1735166787584,
+            "timeBasis": "deviceClock",
+            "tzOffsetSeconds": 28800,
+            "deviceUserSlot": null,
+            "qualityFlags": []
+          }
+        ],
+        "actions": [],
+        "warnings": []
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [1, 3, 0, 0, 0, 9, 0, 0, 1, 148, 0, 0, 0, 0, 0, 62]
+        },
+        "nowEpochMs": 1735166787700,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": ["duplicate_record"]
+      }
+    }
+  ]
+}

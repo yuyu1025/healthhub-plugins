@@ -1,0 +1,222 @@
+package healthhub:connector@0.2.0;
+
+/// Shared canonical schema and device-event state machine types for HealthHub connectors.
+///
+/// Design invariants (v3):
+/// - Pure deterministic state machine: zero OS, network, filesystem, or clock imports.
+/// - NO `attribution` field in `parsed-record`; ownership belongs strictly to the host.
+/// - NO `write` action in v0.2.0; only minimal `subscribe`, `read`, `schedule-timeout`.
+/// - Shared enums use kebab-case and match Swift `HealthCore/CanonicalTypes.swift` 1:1.
+interface types {
+    /// Canonical origin vendor identifier.
+    enum vendor {
+        apple-health-kit,
+        google-health-connect,
+        xiaomi,
+        oppo,
+        manual,
+        custom,
+    }
+
+    /// Canonical metric types. Only append new variants; never rename.
+    enum metric-type {
+        steps,
+        active-energy-burned,
+        distance-walking-running,
+        heart-rate,
+        resting-heart-rate,
+        heart-rate-variability-sdnn,
+        blood-oxygen,
+        body-mass,
+        body-fat-percentage,
+        sleep-analysis,
+        workout,
+        blood-glucose,
+    }
+
+    /// Strongly typed physical units.
+    enum health-unit {
+        count,
+        kilocalorie,
+        meter,
+        beats-per-minute,
+        millisecond,
+        percent,
+        kilogram,
+        millimoles-per-liter,
+        milligrams-per-deciliter,
+    }
+
+    enum sleep-stage {
+        in-bed,
+        awake,
+        core,
+        deep,
+        rem,
+        unspecified,
+    }
+
+    enum workout-activity-type {
+        walking,
+        running,
+        cycling,
+        swimming,
+        strength-training,
+        hiking,
+        yoga,
+        other,
+    }
+
+    /// Timestamp provenance reported by the plugin.
+    enum time-basis {
+        device-clock,
+        host-received,
+    }
+
+    /// Fail-closed record quality flags. Any non-empty list blocks auto-sync on the host.
+    enum quality-flag {
+        unverified,
+        unknown-firmware,
+        missing-timestamp,
+        missing-unit,
+        out-of-range,
+    }
+
+    /// Primary transport supported by a connector plugin (single transport per device in v1).
+    enum transport-kind {
+        ble,
+        file-import,
+        mock,
+    }
+
+    record plugin-manifest {
+        id: string,
+        plugin-version: string,
+        /// Exact major.minor match required pre-1.0.0 (e.g. "0.2.0" != "0.1.0").
+        interface-version: string,
+        record-version: u32,
+        supported-metrics: list<metric-type>,
+        transport: transport-kind,
+        supports-history: bool,
+        firmware-range: string,
+    }
+
+    record probe-input {
+        advertised-name: option<string>,
+        service-uuids: list<string>,
+        firmware-version: option<string>,
+        manufacturer-data: list<u8>,
+    }
+
+    record probe-match {
+        plugin-id: string,
+        /// Confidence score in [0.0, 1.0].
+        confidence: f32,
+        reason: string,
+    }
+
+    record cursor {
+        token: list<u8>,
+        updated-at-epoch-ms: s64,
+    }
+
+    /// Minimal device-to-plugin events.
+    variant connector-event {
+        connected,
+        data-frame(list<u8>),
+        read-result(read-result-payload),
+        timeout,
+        disconnected,
+    }
+
+    record read-result-payload {
+        characteristic: string,
+        bytes: list<u8>,
+    }
+
+    /// Minimal plugin-to-host actions (no BLE Write action in v0.2.0).
+    variant connector-action {
+        subscribe(characteristic-target),
+        read(characteristic-target),
+        schedule-timeout(u32),
+    }
+
+    record characteristic-target {
+        service: string,
+        characteristic: string,
+    }
+
+    /// Canonical parsed measurement emitted by a connector plugin.
+    /// Intentionally contains NO user attribution field.
+    record parsed-record {
+        /// Plugin-owned deterministic device record ID. `none` blocks auto-sync on the host.
+        external-record-id: option<string>,
+        device-key: string,
+        metric: metric-type,
+        value: f64,
+        unit: health-unit,
+        observed-at-epoch-ms: option<s64>,
+        time-basis: time-basis,
+        tz-offset-seconds: s32,
+        device-user-slot: option<u32>,
+        quality-flags: list<quality-flag>,
+    }
+
+    record step-output {
+        records: list<parsed-record>,
+        actions: list<connector-action>,
+        warnings: list<string>,
+    }
+
+    enum connector-error-code {
+        invalid-input,
+        invalid-frame,
+        unsupported-device,
+        session-closed,
+        internal-error,
+    }
+
+    record connector-error {
+        code: connector-error-code,
+        message: string,
+    }
+}
+
+/// Pure connector contract exported by both native staticlib and wasm32-wasip2 components.
+interface connector {
+    use types.{
+        connector-error,
+        connector-event,
+        cursor,
+        plugin-manifest,
+        probe-input,
+        probe-match,
+        step-output,
+    };
+
+    manifest: func() -> plugin-manifest;
+
+    probe: func(input: probe-input) -> list<probe-match>;
+
+    resource session {
+        open: static func(
+            device-key: string,
+            cursor: option<cursor>,
+            now-epoch-ms: s64,
+            tz-offset-sec: s32,
+        ) -> result<session, connector-error>;
+
+        step: func(
+            event: connector-event,
+            now-epoch-ms: s64,
+            tz-offset-sec: s32,
+        ) -> result<step-output, connector-error>;
+
+        close: func(reason: s32);
+    }
+}
+
+/// Pure deterministic connector world with zero host imports.
+world health-connector {
+    export connector;
+}

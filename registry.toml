@@ -1,0 +1,14 @@
+# Static allowlist of connector plugins compiled into the HealthHub native-bridge.
+# All entries must carry explicit dual licensing compatible with healthhub-plugins.
+
+interface_version = "0.2.0"
+
+[[plugins]]
+id = "mock-device"
+crate = "healthhub-plugin-mock-device"
+plugin_version = "0.2.0"
+interface_version = "0.2.0"
+record_version = 1
+transport = "mock"
+license = "MIT OR Apache-2.0"
+enabled = true

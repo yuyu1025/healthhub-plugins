@@ -1,0 +1,35 @@
+{
+  "name": "disconnect",
+  "pluginId": "mock-device",
+  "openInput": {
+    "deviceKey": "mock-fixture-device",
+    "cursor": null,
+    "nowEpochMs": 1735166787584,
+    "tzOffsetSec": 0
+  },
+  "steps": [
+    {
+      "input": {
+        "event": { "type": "disconnected" },
+        "nowEpochMs": 1735166787600,
+        "tzOffsetSec": 0
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": ["session_disconnected"]
+      }
+    },
+    {
+      "input": {
+        "event": { "type": "timeout" },
+        "nowEpochMs": 1735166787700,
+        "tzOffsetSec": 0
+      },
+      "expectedErr": {
+        "code": "sessionClosed",
+        "message": "mock-device session is already closed"
+      }
+    }
+  ]
+}

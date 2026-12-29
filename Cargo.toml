@@ -2,7 +2,12 @@
 resolver = "2"
 members = [
     "crates/plugin-sdk",
+    "crates/connector-core",
     "plugins/mock-vendor",
+    "plugins/mock-device",
+    "crates/native-bridge",
+    "crates/wasm-guest",
+    "crates/test-harness",
 ]
 
 [workspace.package]
@@ -13,9 +18,17 @@ repository = "https://github.com/yuyu1025/healthhub-plugins"
 
 [workspace.dependencies]
 wit-bindgen = "0.64"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+# Explicit unwind so native-bridge catch_unwind remains active across dev and release.
+# NOTE: catch_unwind is NOT process-level sandbox isolation.
+[profile.dev]
+panic = "unwind"
 
 [profile.release]
 opt-level = "z"
 lto = true
 codegen-units = 1
 strip = true
+panic = "unwind"

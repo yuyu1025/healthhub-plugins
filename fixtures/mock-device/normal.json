@@ -1,0 +1,111 @@
+{
+  "name": "normal",
+  "pluginId": "mock-device",
+  "openInput": {
+    "deviceKey": "mock-fixture-device",
+    "cursor": null,
+    "nowEpochMs": 1735166787584,
+    "tzOffsetSec": 28800
+  },
+  "steps": [
+    {
+      "input": {
+        "event": { "type": "connected" },
+        "nowEpochMs": 1735166787584,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [
+          {
+            "type": "read",
+            "service": "0000180a-0000-1000-8000-00805f9b34fb",
+            "characteristic": "00002a26-0000-1000-8000-00805f9b34fb"
+          },
+          {
+            "type": "subscribe",
+            "service": "0000fff0-0000-1000-8000-00805f9b34fb",
+            "characteristic": "0000fff1-0000-1000-8000-00805f9b34fb"
+          },
+          {
+            "type": "scheduleTimeout",
+            "millis": 10000
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "readResult",
+          "characteristic": "00002a26-0000-1000-8000-00805f9b34fb",
+          "bytes": [49, 46, 50, 46, 48]
+        },
+        "nowEpochMs": 1735166787600,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": []
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [1, 7, 0, 0, 0, 1, 0, 0, 1, 148, 0, 0, 0, 0, 0, 56, 0]
+        },
+        "nowEpochMs": 1735166787700,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [
+          {
+            "externalRecordId": "mock-seq-1",
+            "deviceKey": "mock-fixture-device",
+            "metric": "bloodGlucose",
+            "value": 5.6,
+            "unit": "millimolesPerLiter",
+            "observedAtEpochMs": 1735166787584,
+            "timeBasis": "deviceClock",
+            "tzOffsetSeconds": 28800,
+            "deviceUserSlot": 0,
+            "qualityFlags": []
+          }
+        ],
+        "actions": [],
+        "warnings": []
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [2, 7, 0, 0, 0, 2, 0, 0, 1, 148, 0, 0, 3, 232, 2, 173, 1]
+        },
+        "nowEpochMs": 1735166788700,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [
+          {
+            "externalRecordId": "mock-seq-2",
+            "deviceKey": "mock-fixture-device",
+            "metric": "bodyMass",
+            "value": 68.5,
+            "unit": "kilogram",
+            "observedAtEpochMs": 1735166788584,
+            "timeBasis": "deviceClock",
+            "tzOffsetSeconds": 28800,
+            "deviceUserSlot": 1,
+            "qualityFlags": []
+          }
+        ],
+        "actions": [],
+        "warnings": []
+      }
+    }
+  ]
+}
