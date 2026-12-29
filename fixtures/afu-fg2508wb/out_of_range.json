@@ -1,0 +1,68 @@
+{
+  "name": "out_of_range",
+  "pluginId": "afu-fg2508wb",
+  "openInput": {
+    "deviceKey": "afu-fixture-scale",
+    "cursor": null,
+    "nowEpochMs": 1735166787584,
+    "tzOffsetSec": 28800
+  },
+  "steps": [
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 128, 0, 13, 172, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 213, 14]
+        },
+        "nowEpochMs": 1735166787600,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [
+          {
+            "externalRecordId": null,
+            "deviceKey": "afu-fixture-scale",
+            "metric": "bodyMass",
+            "value": 3.5,
+            "unit": "kilogram",
+            "observedAtEpochMs": 1735166787600,
+            "timeBasis": "hostReceived",
+            "tzOffsetSeconds": 28800,
+            "deviceUserSlot": null,
+            "qualityFlags": ["missingTimestamp", "outOfRange"]
+          }
+        ],
+        "actions": [],
+        "warnings": ["missing_external_record_id", "out_of_range"]
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 128, 2, 210, 168, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 213, 17]
+        },
+        "nowEpochMs": 1735166787700,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [
+          {
+            "externalRecordId": null,
+            "deviceKey": "afu-fixture-scale",
+            "metric": "bodyMass",
+            "value": 185.0,
+            "unit": "kilogram",
+            "observedAtEpochMs": 1735166787700,
+            "timeBasis": "hostReceived",
+            "tzOffsetSeconds": 28800,
+            "deviceUserSlot": null,
+            "qualityFlags": ["missingTimestamp", "outOfRange"]
+          }
+        ],
+        "actions": [],
+        "warnings": ["missing_external_record_id", "out_of_range"]
+      }
+    }
+  ]
+}

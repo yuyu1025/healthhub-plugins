@@ -12,5 +12,6 @@ crate-type = ["staticlib", "rlib"]
 [dependencies]
 healthhub-connector-core = { path = "../connector-core" }
 healthhub-plugin-mock-device = { path = "../../plugins/mock-device" }
+healthhub-plugin-afu-fg2508wb = { path = "../../plugins/afu-fg2508wb" }
 serde.workspace = true
 serde_json.workspace = true

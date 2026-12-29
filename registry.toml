@@ -12,3 +12,13 @@ record_version = 1
 transport = "mock"
 license = "MIT OR Apache-2.0"
 enabled = true
+
+[[plugins]]
+id = "afu-fg2508wb"
+crate = "healthhub-plugin-afu-fg2508wb"
+plugin_version = "0.2.0"
+interface_version = "0.2.0"
+record_version = 1
+transport = "ble"
+license = "MIT OR Apache-2.0"
+enabled = true

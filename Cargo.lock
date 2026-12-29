@@ -49,9 +49,17 @@ name = "healthhub-native-bridge"
 version = "0.2.0"
 dependencies = [
  "healthhub-connector-core",
+ "healthhub-plugin-afu-fg2508wb",
  "healthhub-plugin-mock-device",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "healthhub-plugin-afu-fg2508wb"
+version = "0.2.0"
+dependencies = [
+ "healthhub-connector-core",
 ]
 
 [[package]]
@@ -88,6 +96,7 @@ name = "healthhub-wasm-guest"
 version = "0.2.0"
 dependencies = [
  "healthhub-connector-core",
+ "healthhub-plugin-afu-fg2508wb",
  "healthhub-plugin-mock-device",
  "wit-bindgen",
 ]

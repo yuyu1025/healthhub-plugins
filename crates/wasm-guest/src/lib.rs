@@ -1,12 +1,32 @@
 //! `wasm32-wasip2` Component guest for `healthhub:connector@0.2.0`.
 //!
+//! Select the bundled plugin via Cargo feature:
+//! - default (`plugin-mock-device`): `healthhub_plugin_mock_device::MockDevicePlugin`
+//! - `--no-default-features --features plugin-afu-fg2508wb`:
+//!   `healthhub_plugin_afu_fg2508wb::AfuFg2508wbPlugin`
+//!
 //! Delegates directly to the exact same `healthhub_connector_core` contract and
-//! `healthhub_plugin_mock_device` state machine used by `healthhub-native-bridge`.
+//! plugin implementation used by `healthhub-native-bridge`.
 
 use std::cell::RefCell;
 
 use healthhub_connector_core as core;
-use healthhub_plugin_mock_device::MockDevicePlugin;
+
+#[cfg(all(feature = "plugin-mock-device", feature = "plugin-afu-fg2508wb"))]
+compile_error!(
+    "Enable exactly one plugin feature on healthhub-wasm-guest: `plugin-mock-device` or `plugin-afu-fg2508wb`."
+);
+
+#[cfg(not(any(feature = "plugin-mock-device", feature = "plugin-afu-fg2508wb")))]
+compile_error!(
+    "Enable one plugin feature on healthhub-wasm-guest: `plugin-mock-device` or `plugin-afu-fg2508wb`."
+);
+
+#[cfg(feature = "plugin-mock-device")]
+use healthhub_plugin_mock_device::MockDevicePlugin as ActivePlugin;
+
+#[cfg(feature = "plugin-afu-fg2508wb")]
+use healthhub_plugin_afu_fg2508wb::AfuFg2508wbPlugin as ActivePlugin;
 
 wit_bindgen::generate!({
     path: "../../wit/connector.wit",
@@ -32,7 +52,7 @@ impl Guest for ConnectorGuest {
     type Session = ConnectorSessionResource;
 
     fn manifest() -> PluginManifest {
-        let m = core::ConnectorPlugin::manifest(&MockDevicePlugin);
+        let m = core::ConnectorPlugin::manifest(&ActivePlugin);
         PluginManifest {
             id: m.id,
             plugin_version: m.plugin_version,
@@ -52,7 +72,7 @@ impl Guest for ConnectorGuest {
             firmware_version: input.firmware_version,
             manufacturer_data: input.manufacturer_data,
         };
-        core::ConnectorPlugin::probe(&MockDevicePlugin, &core_input)
+        core::ConnectorPlugin::probe(&ActivePlugin, &core_input)
             .into_iter()
             .map(|m| ProbeMatch {
                 plugin_id: m.plugin_id,
@@ -75,7 +95,7 @@ impl GuestSession for ConnectorSessionResource {
             updated_at_epoch_ms: c.updated_at_epoch_ms,
         });
         let session = core::ConnectorPlugin::open_session(
-            &MockDevicePlugin,
+            &ActivePlugin,
             core::SessionOpenInput {
                 device_key,
                 cursor: core_cursor,

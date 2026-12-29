@@ -1,0 +1,42 @@
+{
+  "name": "stored_ignored",
+  "pluginId": "afu-fg2508wb",
+  "openInput": {
+    "deviceKey": "afu-fixture-scale",
+    "cursor": null,
+    "nowEpochMs": 1735166787584,
+    "tzOffsetSec": 0
+  },
+  "steps": [
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 128, 0, 253, 232, 1, 0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 216, 14]
+        },
+        "nowEpochMs": 1735166787600,
+        "tzOffsetSec": 0
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": ["ignored_stored_history_frame"]
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 0, 0, 1, 244, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 214, 11]
+        },
+        "nowEpochMs": 1735166787700,
+        "tzOffsetSec": 0
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": ["ignored_impedance_frame"]
+      }
+    }
+  ]
+}
