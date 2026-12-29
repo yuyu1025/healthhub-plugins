@@ -1,0 +1,14 @@
+id = "mock-vendor"
+name = "Mock Vendor (Reference)"
+vendor_id = "custom"
+version = "0.1.0"
+entry = "healthhub_plugin_mock_vendor.wasm"
+world = "health-plugin"
+contract = "healthhub:plugin@0.1.0"
+
+[metrics]
+read = ["steps", "bodyMass"]
+write = ["steps", "bodyMass"]
+
+[permissions]
+allowed_hosts = []

@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/plugin-sdk",
+    "plugins/mock-vendor",
+]
+
+[workspace.package]
+edition = "2021"
+license = "MIT OR Apache-2.0"
+version = "0.1.0"
+repository = "https://github.com/yuyu1025/healthhub-plugins"
+
+[workspace.dependencies]
+wit-bindgen = "0.64"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true

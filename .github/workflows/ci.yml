@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip2
+          components: rustfmt, clippy
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy on SDK
+        run: cargo clippy -p healthhub-plugin-sdk --all-targets -- -D warnings
+
+      - name: Run Clippy on plugins (wasm32-wasip2)
+        run: cargo clippy -p healthhub-plugin-mock-vendor --target wasm32-wasip2 -- -D warnings
+
+      - name: Run SDK unit tests
+        run: cargo test -p healthhub-plugin-sdk
+
+      - name: Build wasm32-wasip2 components
+        run: cargo build -p healthhub-plugin-mock-vendor --target wasm32-wasip2 --release

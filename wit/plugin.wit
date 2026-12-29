@@ -1,0 +1,192 @@
+package healthhub:plugin@0.1.0;
+
+interface types {
+    /// Canonical origin vendor identifier (kept in sync with HealthHub HealthCore).
+    enum vendor {
+        apple-health-kit,
+        google-health-connect,
+        xiaomi,
+        oppo,
+        manual,
+        custom,
+    }
+
+    /// Canonical metric types (Schema v1). Only append new variants; never rename.
+    enum metric-type {
+        steps,
+        active-energy-burned,
+        distance-walking-running,
+        heart-rate,
+        resting-heart-rate,
+        heart-rate-variability-sdnn,
+        blood-oxygen,
+        body-mass,
+        body-fat-percentage,
+        sleep-analysis,
+        workout,
+    }
+
+    /// Strongly typed physical units.
+    enum health-unit {
+        count,
+        kilocalorie,
+        meter,
+        beats-per-minute,
+        millisecond,
+        percent,
+        kilogram,
+    }
+
+    enum sleep-stage {
+        in-bed,
+        awake,
+        core,
+        deep,
+        rem,
+        unspecified,
+    }
+
+    enum workout-activity-type {
+        walking,
+        running,
+        cycling,
+        swimming,
+        strength-training,
+        hiking,
+        yoga,
+        other,
+    }
+
+    record quantity-sample {
+        value: f64,
+        unit: health-unit,
+    }
+
+    record workout-sample {
+        activity-type: workout-activity-type,
+        duration-seconds: f64,
+        active-energy-kcal: option<f64>,
+        distance-meters: option<f64>,
+    }
+
+    variant sample-value {
+        quantity(quantity-sample),
+        sleep-stage(sleep-stage),
+        workout(workout-sample),
+    }
+
+    record health-record {
+        /// Deterministic idempotency key (use healthhub-plugin-sdk helpers).
+        id: string,
+        origin-vendor: vendor,
+        external-id: option<string>,
+        sync-version: u32,
+        metric: metric-type,
+        value: sample-value,
+        start-epoch-ms: s64,
+        end-epoch-ms: s64,
+        time-zone-offset-seconds: s32,
+        device-name: option<string>,
+    }
+
+    record plugin-metadata {
+        id: string,
+        name: string,
+        vendor-id: string,
+        version: string,
+        supported-read-metrics: list<metric-type>,
+        supported-write-metrics: list<metric-type>,
+        /// Host enforces this allowlist on every `host.http-send` call.
+        allowed-hosts: list<string>,
+    }
+
+    record sync-cursor {
+        token: list<u8>,
+        updated-at-epoch-ms: s64,
+    }
+
+    record sync-batch {
+        records: list<health-record>,
+        deleted-external-ids: list<string>,
+        next-cursor: option<sync-cursor>,
+    }
+
+    record http-header {
+        name: string,
+        value: string,
+    }
+
+    enum http-method {
+        get,
+        post,
+        put,
+        delete,
+    }
+
+    record http-request {
+        method: http-method,
+        url: string,
+        headers: list<http-header>,
+        body: option<list<u8>>,
+    }
+
+    record http-response {
+        status: u16,
+        headers: list<http-header>,
+        body: list<u8>,
+    }
+
+    enum plugin-error-code {
+        unsupported-metric,
+        invalid-input,
+        unauthorized,
+        rate-limited,
+        network-error,
+        parse-error,
+        internal-error,
+    }
+
+    record plugin-error {
+        code: plugin-error-code,
+        message: string,
+    }
+}
+
+/// Privileged host capabilities mediated by the iOS / Android app.
+/// Plugins never access raw sockets, filesystem, Keychain, or HealthKit directly.
+interface host {
+    use types.{http-request, http-response, plugin-error};
+
+    http-send: func(req: http-request) -> result<http-response, plugin-error>;
+    log: func(level: string, message: string);
+    now-epoch-ms: func() -> s64;
+}
+
+/// Contract exported by every vendor plugin component.
+interface adapter {
+    use types.{
+        health-record,
+        metric-type,
+        plugin-error,
+        plugin-metadata,
+        sync-batch,
+        sync-cursor,
+    };
+
+    get-metadata: func() -> plugin-metadata;
+
+    fetch-changes: func(
+        metric: metric-type,
+        cursor: option<sync-cursor>,
+        limit: u32,
+    ) -> result<sync-batch, plugin-error>;
+
+    write-records: func(
+        records: list<health-record>,
+    ) -> result<u32, plugin-error>;
+}
+
+world health-plugin {
+    import host;
+    export adapter;
+}
