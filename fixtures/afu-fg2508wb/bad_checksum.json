@@ -1,0 +1,57 @@
+{
+  "name": "bad_checksum",
+  "pluginId": "afu-fg2508wb",
+  "openInput": {
+    "deviceKey": "afu-fixture-scale",
+    "cursor": null,
+    "nowEpochMs": 1735166787584,
+    "tzOffsetSec": 0
+  },
+  "steps": [
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 128, 1, 11, 148, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 213, 20]
+        },
+        "nowEpochMs": 1735166787600,
+        "tzOffsetSec": 0
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": ["invalid_frame_checksum"]
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [170, 0, 128, 1, 11, 148, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 213, 21]
+        },
+        "nowEpochMs": 1735166787700,
+        "tzOffsetSec": 0
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": ["invalid_frame_header"]
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 128, 1]
+        },
+        "nowEpochMs": 1735166787800,
+        "tzOffsetSec": 0
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": ["invalid_frame_length"]
+      }
+    }
+  ]
+}

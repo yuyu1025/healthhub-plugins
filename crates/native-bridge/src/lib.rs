@@ -21,6 +21,7 @@ use healthhub_connector_core::{
     ConnectorSession, PluginManifest, ProbeInput, ProbeMatch, SessionOpenInput, StepInput,
     INTERFACE_VERSION,
 };
+use healthhub_plugin_afu_fg2508wb::AfuFg2508wbPlugin;
 use healthhub_plugin_mock_device::MockDevicePlugin;
 
 pub const HH_OK: i32 = 0;
@@ -54,7 +55,7 @@ impl hh_bytes_t {
 
 /// Compile-time plugin registry matching `plugins/registry.toml`.
 fn registered_plugins() -> Vec<Box<dyn ConnectorPlugin>> {
-    vec![Box::new(MockDevicePlugin)]
+    vec![Box::new(MockDevicePlugin), Box::new(AfuFg2508wbPlugin)]
 }
 
 fn find_plugin(plugin_id: &str) -> Option<Box<dyn ConnectorPlugin>> {
@@ -377,9 +378,12 @@ mod tests {
             assert_eq!(hh_list_manifests(&mut out), HH_OK);
             let manifests_json = take_utf8(out);
             let manifests: Vec<PluginManifest> = serde_json::from_str(&manifests_json).unwrap();
-            assert_eq!(manifests.len(), 1);
-            assert_eq!(manifests[0].id, "mock-device");
-            assert_eq!(manifests[0].interface_version, INTERFACE_VERSION);
+            assert_eq!(manifests.len(), 2);
+            assert!(manifests.iter().any(|m| m.id == "mock-device"));
+            assert!(manifests.iter().any(|m| m.id == "afu-fg2508wb"));
+            assert!(manifests
+                .iter()
+                .all(|m| m.interface_version == INTERFACE_VERSION));
 
             // Probe
             let probe_req = serde_json::to_vec(&ProbeInput {

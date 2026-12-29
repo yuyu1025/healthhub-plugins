@@ -1,0 +1,146 @@
+{
+  "name": "normal_weight",
+  "pluginId": "afu-fg2508wb",
+  "openInput": {
+    "deviceKey": "afu-fixture-scale",
+    "cursor": null,
+    "nowEpochMs": 1735166787584,
+    "tzOffsetSec": 28800
+  },
+  "steps": [
+    {
+      "input": {
+        "event": { "type": "connected" },
+        "nowEpochMs": 1735166787584,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [
+          {
+            "type": "subscribe",
+            "service": "0000ffb0-0000-1000-8000-00805f9b34fb",
+            "characteristic": "0000ffb2-0000-1000-8000-00805f9b34fb"
+          }
+        ],
+        "warnings": []
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 128, 0, 253, 232, 1, 0, 80, 0, 0, 0, 0, 0, 0, 0, 0, 0, 216, 14]
+        },
+        "nowEpochMs": 1735166787600,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": ["ignored_stored_history_frame"]
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 0, 1, 11, 148, 1, 0, 85, 0, 0, 0, 0, 0, 0, 0, 0, 0, 213, 11]
+        },
+        "nowEpochMs": 1735166788000,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": []
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 128, 1, 11, 148, 1, 0, 85, 0, 0, 0, 0, 0, 0, 0, 0, 0, 213, 11]
+        },
+        "nowEpochMs": 1735166788500,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [
+          {
+            "externalRecordId": null,
+            "deviceKey": "afu-fixture-scale",
+            "metric": "bodyMass",
+            "value": 68.5,
+            "unit": "kilogram",
+            "observedAtEpochMs": 1735166788500,
+            "timeBasis": "hostReceived",
+            "tzOffsetSeconds": 28800,
+            "deviceUserSlot": null,
+            "qualityFlags": ["missingTimestamp"]
+          }
+        ],
+        "actions": [],
+        "warnings": ["missing_external_record_id"]
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 128, 1, 11, 148, 1, 0, 85, 0, 0, 0, 0, 0, 0, 0, 0, 0, 213, 11]
+        },
+        "nowEpochMs": 1735166789000,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": ["duplicate_locked_weight"]
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 84, 0, 0, 0, 0, 0, 0, 213, 11]
+        },
+        "nowEpochMs": 1735166790000,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [],
+        "actions": [],
+        "warnings": []
+      }
+    },
+    {
+      "input": {
+        "event": {
+          "type": "dataFrame",
+          "bytes": [172, 0, 128, 1, 11, 148, 1, 0, 85, 0, 0, 0, 0, 0, 0, 0, 0, 0, 213, 11]
+        },
+        "nowEpochMs": 1735166792000,
+        "tzOffsetSec": 28800
+      },
+      "expectedOk": {
+        "records": [
+          {
+            "externalRecordId": null,
+            "deviceKey": "afu-fixture-scale",
+            "metric": "bodyMass",
+            "value": 68.5,
+            "unit": "kilogram",
+            "observedAtEpochMs": 1735166792000,
+            "timeBasis": "hostReceived",
+            "tzOffsetSeconds": 28800,
+            "deviceUserSlot": null,
+            "qualityFlags": ["missingTimestamp"]
+          }
+        ],
+        "actions": [],
+        "warnings": ["missing_external_record_id"]
+      }
+    }
+  ]
+}

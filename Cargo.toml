@@ -5,6 +5,7 @@ members = [
     "crates/connector-core",
     "plugins/mock-vendor",
     "plugins/mock-device",
+    "plugins/afu-fg2508wb",
     "crates/native-bridge",
     "crates/wasm-guest",
     "crates/test-harness",

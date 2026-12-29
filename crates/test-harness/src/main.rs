@@ -1,9 +1,10 @@
 //! Parity test harness for HealthHub v0.2.0 connectors.
 //!
-//! Runs hand-authored independent JSON fixtures from `plugins/fixtures/mock-device/*.json`
+//! Runs hand-authored independent JSON fixtures from `plugins/fixtures/*/*.json`
 //! through the `healthhub-native-bridge` C ABI and verifies exact field-for-field parity.
 //! Checks whether the `wasmtime` CLI is available; when absent, verifies the compiled
-//! `wasm32-wasip2` Component binary magic header without pulling the giant `wasmtime` crate.
+//! `wasm32-wasip2` Component binary magic header for both `mock-device` and
+//! `afu-fg2508wb` without pulling the giant `wasmtime` crate.
 
 use std::ffi::CString;
 use std::fs;
@@ -23,6 +24,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 const WASM_COMPONENT_MAGIC: [u8; 8] = [0x00, 0x61, 0x73, 0x6d, 0x0d, 0x00, 0x01, 0x00];
+const REQUIRED_PLUGINS: [&str; 2] = ["mock-device", "afu-fg2508wb"];
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -88,20 +90,23 @@ fn verify_manifests() -> Result<(), String> {
     let json = take_bytes(out);
     let manifests: Vec<PluginManifest> =
         serde_json::from_str(&json).map_err(|e| format!("invalid manifest JSON: {e}"))?;
-    let mock = manifests
-        .iter()
-        .find(|m| m.id == "mock-device")
-        .ok_or_else(|| "mock-device missing from hh_list_manifests".to_string())?;
-    if !is_interface_version_compatible(INTERFACE_VERSION, &mock.interface_version) {
-        return Err(format!(
-            "incompatible interfaceVersion {} (expected {})",
-            mock.interface_version, INTERFACE_VERSION
-        ));
+
+    for required in REQUIRED_PLUGINS {
+        let manifest = manifests
+            .iter()
+            .find(|m| m.id == required)
+            .ok_or_else(|| format!("{required} missing from hh_list_manifests"))?;
+        if !is_interface_version_compatible(INTERFACE_VERSION, &manifest.interface_version) {
+            return Err(format!(
+                "incompatible interfaceVersion {} for {required} (expected {})",
+                manifest.interface_version, INTERFACE_VERSION
+            ));
+        }
+        println!(
+            "OK: manifest {} (plugin={}, interface={}, transport={:?})",
+            manifest.id, manifest.plugin_version, manifest.interface_version, manifest.transport
+        );
     }
-    println!(
-        "OK: manifest mock-device (plugin={}, interface={}, transport={:?})",
-        mock.plugin_version, mock.interface_version, mock.transport
-    );
     Ok(())
 }
 
@@ -143,7 +148,10 @@ fn run_fixture(path: &Path) -> Result<(), String> {
                 unsafe { hh_session_step(session, ev_bytes.as_ptr(), ev_bytes.len(), &mut out) };
             let out_str = take_bytes(out);
             let actual: Value = serde_json::from_str(&out_str).map_err(|e| {
-                format!("{}: step {idx}: invalid output JSON '{out_str}': {e}", fixture.name)
+                format!(
+                    "{}: step {idx}: invalid output JSON '{out_str}': {e}",
+                    fixture.name
+                )
             })?;
 
             match (&step.expected_ok, &step.expected_err) {
@@ -193,7 +201,8 @@ fn run_fixture(path: &Path) -> Result<(), String> {
 
     if result.is_ok() {
         println!(
-            "OK: native fixture '{}' ({} steps)",
+            "OK: native fixture [{}/{}] ({} steps)",
+            fixture.plugin_id,
             fixture.name,
             fixture.steps.len()
         );
@@ -214,32 +223,33 @@ fn assert_no_attribution(value: &Value, fixture_name: &str, step_idx: usize) -> 
     Ok(())
 }
 
-fn verify_wasm_target(root: &Path) -> Result<(), String> {
-    let wasmtime_available = Command::new("wasmtime")
-        .arg("--version")
-        .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false);
+fn verify_wasm_component(
+    root: &Path,
+    label: &str,
+    extra_args: &[&str],
+    target_dir: &Path,
+) -> Result<(), String> {
+    let wasm_path = target_dir.join("wasm32-wasip2/release/healthhub_wasm_guest.wasm");
 
-    let wasm_path = root.join("target/wasm32-wasip2/release/healthhub_wasm_guest.wasm");
-    if !wasm_path.exists() {
-        println!("INFO: building healthhub-wasm-guest (wasm32-wasip2 --release)...");
-        let status = Command::new("cargo")
-            .args([
-                "build",
-                "--manifest-path",
-                root.join("Cargo.toml").to_str().unwrap(),
-                "-p",
-                "healthhub-wasm-guest",
-                "--target",
-                "wasm32-wasip2",
-                "--release",
-            ])
-            .status()
-            .map_err(|e| format!("failed to invoke cargo for wasm32-wasip2 build: {e}"))?;
-        if !status.success() {
-            return Err("wasm32-wasip2 release build failed".to_string());
-        }
+    println!("INFO: building healthhub-wasm-guest ({label}, wasm32-wasip2 --release)...");
+    let mut cmd = Command::new("cargo");
+    cmd.args([
+        "build",
+        "--manifest-path",
+        root.join("Cargo.toml").to_str().unwrap(),
+        "-p",
+        "healthhub-wasm-guest",
+        "--target",
+        "wasm32-wasip2",
+        "--release",
+    ]);
+    cmd.args(extra_args);
+    cmd.arg("--target-dir").arg(target_dir);
+    let status = cmd
+        .status()
+        .map_err(|e| format!("failed to invoke cargo for {label} wasm32-wasip2 build: {e}"))?;
+    if !status.success() {
+        return Err(format!("wasm32-wasip2 release build failed for {label}"));
     }
 
     let bytes = fs::read(&wasm_path)
@@ -247,7 +257,7 @@ fn verify_wasm_target(root: &Path) -> Result<(), String> {
     if bytes.len() < WASM_COMPONENT_MAGIC.len() || bytes[..8] != WASM_COMPONENT_MAGIC {
         let got: Vec<u8> = bytes.iter().take(8).copied().collect();
         return Err(format!(
-            "invalid WASM component magic header at {}: expected {:02x?}, got {:02x?}",
+            "invalid WASM component magic header for {label} at {}: expected {:02x?}, got {:02x?}",
             wasm_path.display(),
             WASM_COMPONENT_MAGIC,
             got
@@ -255,50 +265,83 @@ fn verify_wasm_target(root: &Path) -> Result<(), String> {
     }
 
     println!(
-        "OK: wasm32-wasip2 component magic verified ({}, {} bytes, header={:02x?})",
+        "OK: wasm32-wasip2 component [{label}] magic verified ({}, {} bytes, header={:02x?})",
         wasm_path.display(),
         bytes.len(),
         WASM_COMPONENT_MAGIC
     );
+    Ok(())
+}
+
+fn verify_wasm_targets(root: &Path) -> Result<(), String> {
+    let wasmtime_available = Command::new("wasmtime")
+        .arg("--version")
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false);
+
+    let mock_target_dir = root.join("target/wasm-mock-device");
+    verify_wasm_component(
+        root,
+        "mock-device",
+        &["--no-default-features", "--features", "plugin-mock-device"],
+        &mock_target_dir,
+    )?;
+
+    let afu_target_dir = root.join("target/wasm-afu-fg2508wb");
+    verify_wasm_component(
+        root,
+        "afu-fg2508wb",
+        &["--no-default-features", "--features", "plugin-afu-fg2508wb"],
+        &afu_target_dir,
+    )?;
 
     if wasmtime_available {
         println!(
-            "INFO: wasmtime CLI detected; live component execution replay harness is not yet automated (component header verified)."
+            "INFO: wasmtime CLI detected; live component execution replay harness is not yet automated (component headers verified)."
         );
     } else {
         println!(
-            "NOTE: `wasmtime` CLI is NOT installed on this machine; native-bridge C ABI parity PASSED and wasm32-wasip2 component magic header was verified, but full Wasmtime execution replay requires installing `wasmtime` CLI (the `wasmtime` crate is intentionally not pulled)."
+            "NOTE: `wasmtime` CLI is NOT installed on this machine; native-bridge C ABI parity PASSED and both wasm32-wasip2 component magic headers were verified, but full Wasmtime execution replay requires installing `wasmtime` CLI (the `wasmtime` crate is intentionally not pulled)."
         );
     }
 
     Ok(())
 }
 
+fn collect_fixtures(fixture_root: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut paths = Vec::new();
+    for subdir in REQUIRED_PLUGINS {
+        let dir = fixture_root.join(subdir);
+        let mut sub_paths: Vec<PathBuf> = fs::read_dir(&dir)
+            .map_err(|e| format!("read {}: {e}", dir.display()))?
+            .filter_map(Result::ok)
+            .map(|entry| entry.path())
+            .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
+            .collect();
+        sub_paths.sort();
+        if sub_paths.is_empty() {
+            return Err(format!("no fixtures found in {}", dir.display()));
+        }
+        paths.extend(sub_paths);
+    }
+    Ok(paths)
+}
+
 fn run_parity() -> Result<(), String> {
     let root = plugins_root();
     verify_manifests()?;
 
-    let fixture_dir = root.join("fixtures/mock-device");
-    let mut paths: Vec<PathBuf> = fs::read_dir(&fixture_dir)
-        .map_err(|e| format!("read {}: {e}", fixture_dir.display()))?
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|p| p.extension().and_then(|s| s.to_str()) == Some("json"))
-        .collect();
-    paths.sort();
-
-    if paths.is_empty() {
-        return Err(format!("no fixtures found in {}", fixture_dir.display()));
-    }
-
+    let paths = collect_fixtures(&root.join("fixtures"))?;
     for path in &paths {
         run_fixture(path)?;
     }
     println!(
-        "OK: all {} native-bridge fixtures matched expected JSON field-for-field",
-        paths.len()
+        "OK: all {} native-bridge fixtures across {} plugins matched expected JSON field-for-field",
+        paths.len(),
+        REQUIRED_PLUGINS.len()
     );
 
-    verify_wasm_target(&root)?;
+    verify_wasm_targets(&root)?;
     Ok(())
 }

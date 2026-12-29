@@ -4,12 +4,18 @@ version = "0.2.0"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "wasm32-wasip2 Component binding for healthhub:connector@0.2.0, delegating to connector-core + mock-device."
+description = "wasm32-wasip2 Component binding for healthhub:connector@0.2.0, selectable by plugin feature."
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+default = ["plugin-mock-device"]
+plugin-mock-device = ["dep:healthhub-plugin-mock-device"]
+plugin-afu-fg2508wb = ["dep:healthhub-plugin-afu-fg2508wb"]
+
 [dependencies]
 healthhub-connector-core = { path = "../connector-core" }
-healthhub-plugin-mock-device = { path = "../../plugins/mock-device" }
+healthhub-plugin-mock-device = { path = "../../plugins/mock-device", optional = true }
+healthhub-plugin-afu-fg2508wb = { path = "../../plugins/afu-fg2508wb", optional = true }
 wit-bindgen.workspace = true
